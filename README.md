@@ -203,8 +203,11 @@ built from the same sources by `scripts/build-dual.sh`:
 
 | Architecture | Package | Size | SHA-256 |
 |---|---|---|---|
-| x86_64 | `tautullidocker_x86_64.tar.gz` | 8257 B | `a7569a79e27834ebbe1f9f16efa74a7cf1e78dd311e0f2de7984d21facc9040d` |
-| aarch64 | `tautullidocker_aarch64.tar.gz` | 8257 B | `866ca050a3ff0e46b31d6515302fbfe38e120303cf156ec255f8378e629a894d` |
+| x86_64 | `tautullidocker_x86_64.tar.gz` | 9152 B | `f94762b434364d57ffd8f9fd257252b052332f9177b9833dc2c4a966ab1dc7e5` |
+| aarch64 | `tautullidocker_aarch64.tar.gz` | 9154 B | `34f676a9abd3201c7dc148243eb4d26ef25377f0b46ace341ddb73d8bd1b48a0` |
+
+Both hashes are the ones the developer platform parsed back from the uploaded
+packages (`file_hash`), and both match `sha256sum` of the local files.
 
 Both packages pass the official `TOSAppSelfTestingTool -c` check. The x86_64
 package also passes the isolated staging run (container running/healthy, HTTP

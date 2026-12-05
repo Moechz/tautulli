@@ -204,6 +204,12 @@ fi
 [ -e "/Volume*/DockerAppData/${APPID}" ] \
   && bad "a literal /Volume*/DockerAppData/${APPID} exists (compose used the /Volume* wildcard)" \
   || ok "no literal /Volume* directory for this app"
+# F6: s6-overlay's preinit exits 100 when /run is not owned by the container uid.
+# The package mounts /run as a tmpfs owned by that uid, so it must be exactly
+# that owner inside the running container, independent of the host.
+run_owner=$("$DOCKER" exec "$APPID" stat -c '%u' /run 2>/dev/null)
+[ "$run_owner" = "$UIDSPEC" ] && ok "/run owned by uid $UIDSPEC (s6 preinit cannot abort)" \
+  || bad "/run owner uid=${run_owner:-?} (expected $UIDSPEC; s6 exits 100)"
 RUNTIME_FILES=$(j "' '.join(f['path'] if isinstance(f, dict) else str(f) for f in d.get('runtime_files') or [])")
 if [ -n "$RUNTIME_FILES" ]; then
   # Some applications create these files only once their own initialisation has
