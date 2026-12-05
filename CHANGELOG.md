@@ -2,6 +2,80 @@
 
 All notable user-visible changes to the Tautulli TOS application package.
 
+## 2.19.1-4 — 2026-12-05
+
+Remediation of the App Center review of 2.19.1-3 (aarch64: **C10**, **C3**,
+**C5**, **C8**, plus the **F6** / **F7** blocking items recorded in the same
+report; the package self-test itself passed 29/29 rules).
+
+### Fixed
+
+- **F6 / F7 — the container exited with code 100 and restarted forever, so port
+  8015 never listened and the Web UI was unreachable.** Root cause: s6-overlay
+  3.2.1's `/init` refuses to start when `/run` is not owned by the uid the
+  container runs as, and 2.19.1-3 added `cap_drop: [ALL]`, which removes the
+  privilege needed to chown it. The image ships `/run` as `1000:1000`, but an
+  install environment that pre-mounts a root-owned `/run` makes the check fail:
+  `preinit: fatal: /run belongs to uid 0 instead of 1000 ... s6-overlay-suexec:
+  fatal: child failed with exit code 100`. Reproduced with the 2.19.1-3 compose
+  arguments and fixed by mounting `/run` as a tmpfs owned by uid/gid 1000:
+  `tmpfs: /run:rw,exec,nosuid,nodev,mode=0755,uid=1000,gid=1000` (the same
+  recipe as the listed `qbittorrentdocker` and `delugedocker` packages).
+  Verified: container running/healthy, `/run` = `drwxr-xr-x 1000 1000`,
+  HTTP 303 → login, `test/smoke.sh` core flow passes, and `tools/verify.py` now
+  fails the build if the `/run` tmpfs entry is missing or not owned by 1000.
+- **C5 / P2 — the help link pointed at a source-browsing page.**
+  `help` was `https://github.com/Moechz/tautulli/blob/main/PRIVACY.md`, which the
+  reviewer rejected as a code-hosting page that shows raw source instead of a
+  rendered help document. It now points at **<https://moechz.github.io/tautulli/>**,
+  a GitHub Pages site built from `docs/index.md` (branch `main`, folder `/docs`)
+  that contains the usage instructions **and** the complete privacy policy. Both
+  copies of the metadata (`src/config.ini` and `tosapp.json`) carry the new URL,
+  and `tools/verify.py` now rejects any `github.com/.../blob|tree|raw/` help URL,
+  private/loopback addresses and `file:` paths.
+- **C3 — privacy policy is now reachable as a rendered public page.** The same
+  Pages document is the policy: scope, what is stored on the NAS, what leaves it,
+  the endpoint table, retention, user rights, security measures, deletion channel
+  and contact. It is also linked from the README and the release note.
+- **C8 — third-party API disclosure completed and made evidence-based.** The
+  endpoint table in `PRIVACY.md`, `docs/index.md` and the README now lists what
+  the shipped Tautulli 2.19.1 code actually contacts: your Plex Media Server
+  (`:32400`), the Plex services (`plex.tv`, `app.plex.tv`, `clients.plex.tv`,
+  `metadata.provider.plex.tv`, `notifications.plex.tv`, `watch.plex.tv`), TMDB
+  (`api.themoviedb.org/3/`), TheTVDB, TVmaze (`api.tvmaze.com`), MusicBrainz,
+  GitHub (`api.github.com`, update check), the Tautulli Remote relay
+  (`relay.tautulliremote.com`), Simkl, the notification agents (Discord, Slack,
+  Telegram, Pushover, Pushbullet, Prowl, Boxcar, GroupMe, Join, Gotify, ntfy,
+  MQTT, SMTP, webhooks) and the image hosts (`api.imgur.com`, `i.imgur.com`,
+  Cloudinary) — each with the data sent, the purpose, the destination/region and
+  whether it is part of normal operation or optional.
+- **C10 — repository and README completeness.** The repository stays public; the
+  README gained a "Help page" section (URL, Pages source, verification command),
+  the rendered-privacy pointer, the new endpoint table, the `/run` startup note,
+  `docs/index.md` in the repository layout, the updated architecture matrix and
+  the 2.19.1-4 build/tag instructions.
+- **C9 guard rail.** `tools/verify.py` now fails the build when any `.lang`
+  value contains an ASCII semicolon (the store parser truncates the value there).
+
+### Changed
+
+- `src/docker-compose.yml` — added the `/run` tmpfs; header comment documents the
+  F6/F7 failure mode.
+- `src/config.ini`, `tosapp.json` — `help` → `https://moechz.github.io/tautulli/`,
+  version `2.19.1-4`, release note and design notes updated.
+- `src/tautullidocker.lang` — re-rendered from `tosapp.json` (23 languages).
+- `docs/index.md` (new) — rendered help page: install, first login, Plex setup,
+  notifications, backup/update/uninstall, troubleshooting, privacy policy,
+  third-party endpoint table, rights, security, deletion channel and contact.
+- `PRIVACY.md`, `README.md`, `tools/verify.py`, `CHANGELOG.md` — see above.
+
+### Unchanged
+
+- Upstream image `linuxserver/tautulli:v2.19.1-ls252`, the host/container ports
+  (8015 → 8181; port conflicts are not treated as a defect, per policy), the
+  single data volume, the non-root/capability configuration and the data
+  behaviour.
+
 ## 2.19.1-3 — 2026-11-26
 
 Remediation of the App Center review of 2.19.1-2 (x86_64: **F5** plus a failed

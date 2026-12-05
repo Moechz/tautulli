@@ -7,7 +7,9 @@ This policy describes how the **Tautulli** Docker application package
 - Upstream software: [Tautulli](https://github.com/Tautulli/Tautulli) 2.19.1,
   shipped as the official `linuxserver/tautulli` Docker Hub image
 - Publisher: Moechz
-- Last updated: 2026-11-26
+- Last updated: 2026-12-05 (package 2.19.1-4)
+- Rendered version of this policy, together with the usage instructions:
+  <https://moechz.github.io/tautulli/> — the URL in the package `help` field.
 
 ## 1. Scope
 
@@ -48,25 +50,30 @@ metadata in addition to the payload listed below.
 
 ## 4. Third-party services and API endpoints (C8 disclosure)
 
-Tautulli calls the following endpoints. "Always" means the feature is part of
+Tautulli calls the following endpoints (the hosts are the ones the shipped
+Tautulli 2.19.1 code actually references). "Always" means the feature is part of
 normal operation; "optional" means it happens only if you enable or configure
 it.
 
 | Service | Example endpoint | Data sent | Purpose | Destination / region | When |
 |---|---|---|---|---|---|
 | Plex Media Server (yours) | `http(s)://<your-plex-host>:32400/...` | Plex token, API queries (sessions, metadata, users, libraries) | Read playback activity and library metadata | The server address you enter — your LAN or your own remote host | Always (core function) |
-| Plex account services | `https://plex.tv/...` | Plex account/server identifiers, token validation request | Server discovery, token validation, "open in Plex" links | Plex (plex.tv), United States | When you connect a Plex account or use Plex-hosted features |
-| The Movie Database (TMDB) | `https://api.themoviedb.org/3/...` | Movie/TV title names and external IDs | Poster/backdrop and metadata lookups | TMDB, United States | When metadata lookup is needed (e.g. posters, newsletters) |
-| TheTVDB | `https://api4.thetvdb.com/v4/...` | Series names and external IDs | Series metadata and artwork | TheTVDB, United States | When series metadata lookup is needed |
-| GitHub | `https://api.github.com/...`, `https://github.com/...` | Version string and request metadata (no personal data) | Check for Tautulli updates and release notes | GitHub (Microsoft), United States | On the update check (manual or scheduled) |
+| Plex account services | `plex.tv`, `app.plex.tv`, `clients.plex.tv`, `metadata.provider.plex.tv`, `notifications.plex.tv`, `watch.plex.tv` | Plex account/server identifiers, token validation request | Server discovery, sign-in, token validation, "open in Plex" links, Plex push notifications | Plex (plex.tv), United States | When you connect a Plex account or use Plex-hosted features |
+| The Movie Database (TMDB) | `api.themoviedb.org/3/...` | Movie/TV title names and external IDs | Poster/backdrop and metadata lookups | TMDB, United States | When metadata lookup is needed (e.g. posters, newsletters) |
+| TheTVDB | `thetvdb.com/...` | Series names and external IDs | Series metadata and artwork | TheTVDB, United States | When series metadata lookup is needed |
+| TVmaze | `api.tvmaze.com/...` | Series names and external IDs | Alternative series metadata and airdates | TVmaze, United States | When series metadata lookup is needed |
+| MusicBrainz | `musicbrainz.org/...` | Artist and album identifiers | Music metadata for posters and summaries | MusicBrainz Foundation, United States | When music metadata lookup is needed |
+| GitHub | `api.github.com/...`, `github.com/...` | Version string and request metadata (no personal data) | Check for Tautulli updates and release notes | GitHub (Microsoft), United States | On the update check (manual or scheduled) |
+| Tautulli Remote relay | `relay.tautulliremote.com` | Notification text and mobile-app registration | Deliver notifications to the Tautulli Remote mobile app | Tautulli project (community server) | Optional, only if you pair the mobile app |
+| Simkl | `api.simkl.com/...` | Media identifiers and watch state | Simkl integration | Simkl, United States | Optional, only if configured |
 | Email (SMTP) | Your configured SMTP host | Notification text: media title, user name, timestamp | Email notifications and newsletters | The mail provider you configure | Optional, only if enabled |
-| Discord | `https://discord.com/api/webhooks/...` | Notification text and, if enabled, an image URL | Chat notifications | Discord, United States | Optional, only if configured |
-| Slack | `https://hooks.slack.com/services/...` | Notification text | Chat notifications | Slack (Salesforce), United States | Optional, only if configured |
-| Telegram | `https://api.telegram.org/bot<token>/...` | Notification text | Chat notifications | Telegram, global (operator-dependent) | Optional, only if configured |
-| Pushover | `https://api.pushover.net/1/messages.json` | Notification text | Mobile push notifications | Pushover, United States | Optional, only if configured |
-| Gotify / ntfy | Your self-hosted server URL | Notification text | Self-hosted push notifications | The server you configure | Optional, only if configured |
-| Generic webhooks | The URL you configure | JSON payload with the notification text | Integrate with your own automation | The host you configure | Optional, only if configured |
-| Imgur / Cloudinary | `https://api.imgur.com/...`, `https://api.cloudinary.com/...` | Uploaded notification image | Host notification images when the Plex image URL is not reachable | Imgur / Cloudinary, United States | Optional, only if image hosting is enabled |
+| Discord | The webhook URL you configure (`discord.com`) | Notification text and, if enabled, an image URL | Chat notifications | Discord, United States | Optional, only if configured |
+| Slack | The webhook URL you configure (`hooks.slack.com`) | Notification text | Chat notifications | Slack (Salesforce), United States | Optional, only if configured |
+| Telegram | `api.telegram.org/bot<token>/...` | Notification text | Chat notifications | Telegram, global (operator-dependent) | Optional, only if configured |
+| Pushover / Pushbullet / Prowl / Boxcar / GroupMe / Join | `api.pushover.net`, `api.pushbullet.com`, `api.prowlapp.com`, `new.boxcar.io`, `api.groupme.com`, `joinjoaomgcd.appspot.com` | Notification text | Mobile push notifications | The respective provider, United States | Optional, only if configured |
+| Gotify / ntfy / MQTT | Your self-hosted server URL | Notification text | Self-hosted push notifications | The server you configure | Optional, only if configured |
+| Generic webhooks / IFTTT | The URL you configure (`maker.ifttt.com`) | JSON payload with the notification text | Integrate with your own automation | The host you configure | Optional, only if configured |
+| Imgur / Cloudinary | `api.imgur.com`, `i.imgur.com`, `api.cloudinary.com`, `res.cloudinary.com` | Uploaded notification image | Host notification images when the Plex image URL is not reachable | Imgur / Cloudinary, United States | Optional, only if image hosting is enabled |
 
 No data is sold, rented or shared for advertising. The publisher does not
 receive any of the above. Tautulli also supports self-hosted endpoints
@@ -75,15 +82,18 @@ you control.
 
 ## 5. Optional features that create outbound traffic
 
-- **Notifications** (Discord, Slack, Telegram, Pushover, Gotify, ntfy, email,
-  webhooks) — only for the agents you configure and enable.
+- **Notifications** (Discord, Slack, Telegram, Pushover, Pushbullet, Prowl,
+  Boxcar, GroupMe, Join, Gotify, ntfy, MQTT, email, webhooks) — only for the
+  agents you configure and enable.
 - **Image hosting** (Imgur, Cloudinary) — only if you enable it for
   notification images.
 - **Newsletters** — email is sent through the SMTP server you configure.
 - **Update checks** — a request to GitHub that contains no personal data; it
   can be disabled in Tautulli's settings.
-- **Metadata lookups** (TMDB, TheTVDB) — titles and external IDs only, never
-  your Plex token or viewing history.
+- **Metadata lookups** (TMDB, TheTVDB, TVmaze, MusicBrainz) — titles and
+  external IDs only, never your Plex token or viewing history.
+- **Tautulli Remote** — only if you pair the mobile app, which registers with
+  the `relay.tautulliremote.com` server.
 
 ## 6. Retention
 
@@ -115,6 +125,9 @@ from the publisher; all requests are handled locally by you.
 - The container runs as uid 1000 (non-root) with `cap_drop: [ALL]` and
   `no-new-privileges`, without privileged mode, host networking or access to the
   Docker socket.
+- `/run` is mounted as a tmpfs owned by the application user (uid/gid 1000), so
+  the s6 init cannot abort with exit code 100 when the host pre-mounts a
+  root-owned `/run` (the 2.19.1-3 defect, fixed in 2.19.1-4).
 - Data lives in a directory (mode 700) readable and writable only by that user;
   the database and credential files are created with mode 600.
 - The package ships no account. The first-login password is generated randomly

@@ -76,7 +76,21 @@ chk(cfg_port == int(spec["host_port"]),
     f"config.ini path port {cfg_port} != spec host_port {spec['host_port']}")
 chk(not re.search(r"\d+\.\d+\.\d+\.\d+", json.dumps(cfg, ensure_ascii=False)),
     "config.ini must not contain a hardcoded IP")
-for key in ("help", "official", "Official"):
+# P2/C5: help must be a rendered, publicly reachable help document. A
+# github.com/<owner>/<repo>/blob|tree|raw/... URL is a source-browsing page and
+# was rejected by the reviewer on 2.19.1-3 ("raw source instead of usage
+# instructions"), so it fails the build now.
+_h = cfg.get("help") or ""
+chk(_h, "config.ini must define help")
+chk(_h.startswith("https://"), "help must be an https URL")
+chk(re.search(r"^https?://(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)",
+              _h) is None, "help must not point at a private or loopback address")
+chk("file:" not in _h and not _h.startswith("/"), "help must not be a file: URL or a path")
+chk(re.search(r"github\.com/[^/]+/[^/]+/(blob|tree|raw)/", _h) is None,
+    "help must not point at a source-browsing page (P2): use a rendered help page")
+chk(_h.startswith("https://moechz.github.io/"),
+    "help must be the rendered GitHub Pages help document (docs/index.md)")
+for key in ("official", "Official"):
     v = cfg.get(key)
     if v:
         chk(v.startswith("https://github.com/"),
@@ -101,6 +115,13 @@ for s in secs:
     i = re.search(r'important\s*=\s*"(.+)"', body)
     chk(i is None or len(i.group(1)) <= 512, f"[{s}] important longer than 512 chars")
     chk(f'version      = "{ver}"' in body, f"[{s}] version != {ver}")
+    # C9: the store parser treats an ASCII semicolon as an INI comment, so a
+    # value that contains one is cut at that point and the description that
+    # reaches the listing is truncated. Comments are exempt.
+    for line in body.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        chk(";" not in line, f"[{s}] ASCII semicolon in a lang value: {line.strip()[:70]}")
 chk(re.search(r"\bbeta\b", lang, re.I) is None, "lang must not contain the word 'beta' (V11)")
 
 # ---- svg icon ---------------------------------------------------------------
@@ -195,6 +216,18 @@ chk(not any(i.startswith("./") for i in seq_items),
 chk(comp_nc.rstrip().endswith("protocol: http"), "x-app-meta must be the last block")
 chk("x-app-meta:" in comp_nc and f"port: {cfg_port}" in comp_nc,
     "x-app-meta web.port must match the config.ini path port")
+# F6: s6-overlay's preinit exits 100 when /run does not belong to the container
+# uid and cap_drop: [ALL] leaves it unable to chown it. On 2.19.1-3 that was a
+# restart loop with no listener on the published port, so /run must be mounted
+# as a tmpfs owned by the application uid.
+_run_tmpfs = re.search(r"^\s+-\s*/run:([^\s]+)\s*$", comp_nc, re.M)
+chk(_run_tmpfs is not None,
+    "compose must mount /run as a tmpfs (s6-overlay preinit exits 100 otherwise, F6)")
+if _run_tmpfs:
+    _opts = _run_tmpfs.group(1)
+    for _need in ("uid=1000", "gid=1000", "exec"):
+        chk(_need in _opts, f"/run tmpfs options must contain {_need} (got {_opts})")
+    chk("mode=0755" in _opts, f"/run tmpfs mode must be 0755 (got {_opts})")
 ports = re.findall(r"^\s*-\s*[\"'](\d+):(\d+)[\"']\s*$", comp_nc, re.M)
 chk(len(ports) == 1, f"compose must publish exactly one host port, got {ports}")
 if len(ports) == 1:
